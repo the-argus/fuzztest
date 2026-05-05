@@ -13,6 +13,7 @@
 # limitations under the License.
 
 include(CMakeParseArguments)
+include(GNUInstallDirs)
 
 # fuzztest_cc_library()
 #
@@ -170,6 +171,20 @@ function(fuzztest_cc_library)
   endif()
 
     add_library(fuzztest::${FUZZTEST_CC_LIB_NAME} ALIAS ${_NAME})
+
+    set_target_properties(${_NAME} PROPERTIES
+      EXPORT_NAME ${FUZZTEST_CC_LIB_NAME}
+    )
+
+    if(NOT FUZZTEST_CC_LIB_TESTONLY)
+      install(TARGETS ${_NAME}
+        EXPORT FuzzTestTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+      )
+    endif()
 
 endfunction()
 

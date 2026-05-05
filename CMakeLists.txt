@@ -74,3 +74,48 @@ if (FUZZTEST_BUILD_TESTING)
   add_subdirectory(e2e_tests)
   add_subdirectory(e2e_tests/testdata)
 endif ()
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+install(DIRECTORY fuzztest/
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fuzztest
+  FILES_MATCHING
+    PATTERN "*.h"
+    PATTERN "*.inc"
+)
+install(DIRECTORY common/
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/common
+  FILES_MATCHING
+    PATTERN "*.h"
+    PATTERN "*.inc"
+)
+
+install(EXPORT FuzzTestTargets
+  NAMESPACE fuzztest::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/fuzztest
+  FILE FuzzTestTargets.cmake
+)
+
+install(FILES
+  cmake/AddFuzzTest.cmake
+  cmake/FuzzTestFlagSetup.cmake
+  cmake/CompatibilityModeLinkLibFuzzer.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/fuzztest
+)
+
+configure_package_config_file(
+  cmake/FuzzTestConfig.cmake.in
+  ${CMAKE_CURRENT_BINARY_DIR}/FuzzTestConfig.cmake
+  INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/fuzztest
+)
+write_basic_package_version_file(
+  ${CMAKE_CURRENT_BINARY_DIR}/FuzzTestConfigVersion.cmake
+  VERSION 0.0.1
+  COMPATIBILITY SameMinorVersion
+)
+install(FILES
+  ${CMAKE_CURRENT_BINARY_DIR}/FuzzTestConfig.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/FuzzTestConfigVersion.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/fuzztest
+)

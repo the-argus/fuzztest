@@ -1,0 +1,53 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+set(FUZZTEST_BUILD_FLATBUFFERS @FUZZTEST_BUILD_FLATBUFFERS@)
+
+# AI slop workaround for a circular dependency between the installed abseil and
+# GoogleTest config packages: abslTargets.cmake references GTest::gmock, but
+# abslConfig.cmake does not find_dependency(GTest). Meanwhile
+# GTestTargets.cmake references absl::* (because GTEST_HAS_ABSL=ON), so
+# GTestConfig.cmake -> find_dependency(absl) —> load abslTargets ->
+# GTest::gmock is not yet defined.
+#
+# This operates under the assumption that all deps are installed together from
+# this particular build via the fetchcontent.
+# It seems to be doing a fake run over each package with CMAKE_FIND_PACKAGE_NAME
+# set to some fake value, which causes them to define their targets but not get
+# their dependencies? so then the clean run sees all targets defined. This seems
+# like it would have issues for the targets which had the circular dependencies
+# (would they even build?) but because I don't need those targets, this is fine.
+if(NOT TARGET absl::base OR NOT TARGET GTest::gmock)
+  set(_fuzztest_save_cfpn "${CMAKE_FIND_PACKAGE_NAME}")
+  set(CMAKE_FIND_PACKAGE_NAME _fuzztest_break_cycle)
+  set(_fuzztest_absl_targets
+      "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@/cmake/absl/abslTargets.cmake")
+  set(_fuzztest_gtest_targets
+      "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@/cmake/GTest/GTestTargets.cmake")
+  if(EXISTS "${_fuzztest_absl_targets}" AND NOT TARGET absl::base)
+    include("${_fuzztest_absl_targets}")
+  endif()
+  if(EXISTS "${_fuzztest_gtest_targets}" AND NOT TARGET GTest::gmock)
+    include("${_fuzztest_gtest_targets}")
+  endif()
+  set(CMAKE_FIND_PACKAGE_NAME "${_fuzztest_save_cfpn}")
+  unset(_fuzztest_save_cfpn)
+  unset(_fuzztest_absl_targets)
+  unset(_fuzztest_gtest_targets)
+endif()
+
+find_dependency(absl REQUIRED)
+find_dependency(re2 REQUIRED)
+find_dependency(GTest REQUIRED)
+
+if(FUZZTEST_BUILD_FLATBUFFERS)
+  find_dependency(flatbuffers REQUIRED)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/FuzzTestTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/AddFuzzTest.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/FuzzTestFlagSetup.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/CompatibilityModeLinkLibFuzzer.cmake")
+
+check_required_components(fuzztest)
